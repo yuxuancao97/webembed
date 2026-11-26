@@ -1,6 +1,6 @@
 {
   "name": "webembed",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "PowerPoint (Mac) content add-in that embeds live web pages and HTML animations on slides.",
   "type": "module",

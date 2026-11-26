@@ -2,11 +2,11 @@
 
 A PowerPoint **content add-in** that puts a live web view on a slide. You can embed:
 
-- **Web pages**: any https site that allows embedding. YouTube and Vimeo links are converted to their players automatically.
+- **Web pages**: any https site that allows embedding. Links from YouTube, Vimeo, Loom, Figma, Google Docs/Slides/Sheets/Forms/Drive, Spotify and CodePen are turned into the site's own player or viewer, and a pasted `<iframe>` embed code works too.
 - **HTML assets**: paste HTML/CSS/JS or open an `.html`/`.svg` file. It's stored *inside the .pptx*, so the asset doesn't need its own hosting. The add-in itself still needs to be reachable (see below).
 - **Samples**: three ready-made animations (particle orbit, kinetic type, animated bar chart), copied into the deck when you pick one.
 
-Each embed is a box you can move and resize like any shape. It's live in the slideshow, so animations play and videos and pages respond to clicks. You can put several embeds on a slide, each with its own content. In Normal view, a strip under the content shows what's embedded, **↻** (reload) and **Change** while you point at the box. The strip is blank the rest of the time and gone while presenting, which keeps the controls out of most of the pictures PowerPoint saves of the slide.
+Each embed is a box you can move and resize like any shape. It's live in the slideshow, so animations play and videos and pages respond to clicks. You can put several embeds on a slide, each with its own content. In Normal view, a strip under the content shows what's embedded, reload, open in browser (for pages) and **Change** while you point at the box. The strip is blank the rest of the time and gone while presenting, which keeps the controls out of most of the pictures PowerPoint saves of the slide.
 
 ## How it works
 
@@ -73,7 +73,7 @@ The add-in is published at **https://yuxuancao97.github.io/webembed/**. Every pu
 
 Any other HTTPS static host works the same way: upload `public/` and run the sideload with that `ADDIN_URL`. To go back to the local server, run `npm run sideload` without it.
 
-On static hosting the "is this site embeddable?" check is off, because it needs the Node endpoint. A site that refuses embedding then shows as a blank box with no explanation. A page that hasn't finished loading after 15 seconds gets a strip with **Try again** and **Open in browser**. Everything else works.
+On static hosting the "is this site embeddable?" check can't read a site's headers, because it needs the Node endpoint. It falls back to a built-in list of well-known sites that refuse embedding (`knownRefusal` in `public/core.js`); any other site that refuses shows as a blank box. A page that hasn't finished loading after 15 seconds gets a strip with **Try again** and **Open in browser**. Everything else works.
 
 ## Limits worth knowing
 
@@ -96,6 +96,7 @@ On static hosting the "is this site embeddable?" check is off, because it needs 
 | `npm run preview` | Plain HTTP server for previewing `http://localhost:3000` in a browser (no PowerPoint) |
 | `npm run certs` | Installs and trusts the localhost dev certificate |
 | `npm run sideload` / `npm run unsideload` | Installs or removes the manifest in PowerPoint |
+| `npm test` | Runs the tests (link conversion, saved-state upgrades, layout, framing check) |
 | `npm run validate` | Validates `manifest.xml` with Microsoft's validator |
 | `npm run icons` | Regenerates the PNG icons |
 
@@ -111,11 +112,17 @@ On static hosting the "is this site embeddable?" check is off, because it needs 
 ```
 manifest.xml          add-in manifest (content add-in, Presentation host)
 server.mjs            static server + /api/check framing check, no dependencies
+lib/framing.mjs       reads X-Frame-Options / CSP frame-ancestors
 scripts/sideload.mjs  installs the manifest for PowerPoint on Mac
 scripts/make-icons.mjs
 public/embed.html     the on-slide app
-public/embed.js       storage, URL normalising, rendering, setup UI
+public/embed.js       storage, rendering, setup panel, Office wiring
+public/core.js        link conversion, saved-state upgrades, layout, known refusals (no DOM)
 public/embed.css
+public/index.html     landing and install page (the hosted site's home)
+public/privacy.html
+public/site.css       styles for the two pages above
 public/samples/       orbit.html, kinetic.html, bars.html
 public/assets/        icons
+test/                 node --test suites
 ```

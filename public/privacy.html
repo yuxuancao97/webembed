@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>WebEmbed privacy</title>
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="site.css" />
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="./"><img src="assets/icon.svg" alt="" width="28" height="28" />WebEmbed</a>
+  </header>
+  <main class="prose">
+    <h1>Privacy</h1>
+    <p>WebEmbed has no accounts, no analytics and no server of its own that receives your data.</p>
+
+    <h2>What is stored, and where</h2>
+    <p>Each embed's settings (the web address or the HTML you pasted, and the page width) are saved inside your PowerPoint file, like any other slide content. They go wherever the file goes.</p>
+
+    <h2>What gets loaded</h2>
+    <ul>
+      <li>The add-in's own page, from the site that hosts it (this site, on GitHub Pages).</li>
+      <li>Microsoft's Office JavaScript library, from Microsoft's servers, which every PowerPoint add-in uses.</li>
+      <li>The page you embed, directly from its own site, the same as opening it in a browser. That site's own privacy policy applies.</li>
+    </ul>
+    <p>The hosts above can see ordinary request information such as your IP address, as with any web page.</p>
+
+    <h2>Local copy</h2>
+    <p>If you run WebEmbed from your own computer (<code>npm start</code>), it checks whether a site allows embedding by requesting that site's headers from your computer. Nothing is sent anywhere else.</p>
+
+    <h2>Questions</h2>
+    <p>Open an issue on <a href="https://github.com/yuxuancao97/webembed/issues">GitHub</a>.</p>
+  </main>
+  <footer class="bottom"><span><a href="./">WebEmbed</a></span></footer>
+</body>
+</html>

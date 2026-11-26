@@ -4,18 +4,116 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>WebEmbed for PowerPoint</title>
-  <style>
-    :root { color-scheme: light dark; }
-    body { font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; max-width: 40rem; margin: 3rem auto; padding: 0 16px; }
-    code { font: 13px ui-monospace, Menlo, monospace; }
-  </style>
+  <meta name="description" content="Put live web pages, videos and HTML animations on a PowerPoint slide. Free add-in for PowerPoint on Mac." />
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="site.css" />
 </head>
 <body>
-  <h1>WebEmbed for PowerPoint</h1>
-  <p>A content add-in that puts live web pages and HTML animations on a slide (PowerPoint for Mac).</p>
-  <p>To install it, download <a href="manifest.xml" download="webembed.manifest.xml">manifest.xml</a> and copy it to
-    <code>~/Library/Containers/com.microsoft.Powerpoint/Data/Documents/wef/</code>, then quit and reopen PowerPoint.
-    It appears under <b>Home → Add-ins</b>.</p>
-  <p><a href="https://github.com/yuxuancao97/webembed">Source and instructions</a></p>
+  <header class="top">
+    <a class="brand" href="./"><img src="assets/icon.svg" alt="" width="28" height="28" />WebEmbed</a>
+    <nav><a href="#install">Install</a><a href="#use">Use</a><a href="#faq">Questions</a><a href="https://github.com/yuxuancao97/webembed">Source</a></nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div>
+        <h1>Live web pages on your slides</h1>
+        <p class="lede">WebEmbed is a free PowerPoint add-in that puts a working web page, video or HTML animation on a slide. It stays live in the slideshow, so you can click, scroll and play it in front of the audience.</p>
+        <p><a class="cta" href="#install">Install for PowerPoint on Mac</a></p>
+      </div>
+      <figure class="mock" aria-hidden="true">
+        <div class="slide">
+          <div class="title-line"></div>
+          <div class="embed">
+            <iframe src="samples/orbit.html" tabindex="-1" title="" loading="lazy"></iframe>
+          </div>
+        </div>
+      </figure>
+    </section>
+
+    <section class="features">
+      <div><h3>Any page that allows it</h3><p>Dashboards, prototypes, documentation, your own site. The page loads fresh each time the slide shows.</p></div>
+      <div><h3>Videos and design files</h3><p>Paste a YouTube, Vimeo, Loom, Figma, Google Slides, Docs, Sheets or Spotify link. WebEmbed swaps it for the site's own player.</p></div>
+      <div><h3>HTML saved in the deck</h3><p>Paste HTML, CSS and JavaScript or open an .html file. It travels inside the .pptx, with no hosting of its own.</p></div>
+      <div><h3>Same layout everywhere</h3><p>Pick a page width and the page is scaled to the box, so it looks the same while you edit and while you present.</p></div>
+    </section>
+
+    <section id="install">
+      <h2>Install</h2>
+      <p>Requires PowerPoint for Mac (Microsoft 365, 2019 or later).</p>
+      <ol class="steps">
+        <li>
+          <p>Open <b>Terminal</b> and run this command. It copies the add-in's manifest into PowerPoint's add-ins folder.</p>
+          <div class="cmd"><code id="install-cmd"></code><button type="button" data-copy="install-cmd">Copy</button></div>
+          <p class="small">If macOS asks whether Terminal may access data from other apps, allow it. To do it by hand instead, download <a href="manifest.xml" download="webembed.manifest.xml">manifest.xml</a>, then in Finder choose <b>Go › Go to Folder…</b>, enter <code>~/Library/Containers/com.microsoft.Powerpoint/Data/Documents/wef</code> (create the <code>wef</code> folder if it's missing) and move the file there.</p>
+        </li>
+        <li><p>Quit PowerPoint with <b>⌘Q</b> and open it again.</p></li>
+        <li><p>Open a deck and choose <b>Home › Add-ins</b>, then <b>WebEmbed</b>. On some versions it's under <b>Insert › Add-ins › My Add-ins › Developer Add-ins</b>.</p></li>
+      </ol>
+    </section>
+
+    <section id="use">
+      <h2>Use</h2>
+      <ol class="steps">
+        <li><p>Insert WebEmbed on a slide. A box appears; move and resize it like any shape.</p></li>
+        <li><p>Paste an address, paste HTML, or pick a sample, then press <b>Embed</b>.</p></li>
+        <li><p>Save the deck (⌘S). PowerPoint doesn't count an embed change as an edit, so closing without saving can lose it.</p></li>
+        <li><p>Present as usual. To change an embed later, point at the box in Normal view and click <b>Change</b> in the strip underneath.</p></li>
+      </ol>
+    </section>
+
+    <section id="faq">
+      <h2>Questions</h2>
+      <details>
+        <summary>Why does a site show “can't be shown inside a slide”?</summary>
+        <p>Many sites (Google Search, GitHub, Facebook, most banks) tell browsers not to show their pages inside other apps. No add-in can override that. WebEmbed shows an <b>Open in browser</b> button on the slide instead.</p>
+      </details>
+      <details>
+        <summary>Do I need a connection while presenting?</summary>
+        <p>Yes. Web pages load live, and the add-in itself loads from this site. HTML you pasted is saved in the deck but is still shown by the add-in.</p>
+      </details>
+      <details>
+        <summary>I can't click the page in Presenter View.</summary>
+        <p>Presenter View shows a still picture of the slide on your screen; the live page is only on the audience screen. Click it there, mirror your displays, or present without Presenter View. This is how PowerPoint works and an add-in can't change it.</p>
+      </details>
+      <details>
+        <summary>The box is blank or frozen before I present.</summary>
+        <p>PowerPoint is showing a saved picture of the box. In Normal view, click PowerPoint's reload button on the box, or WebEmbed's ↻ in the strip under it.</p>
+      </details>
+      <details>
+        <summary>What do people without the add-in see?</summary>
+        <p>A picture of the box as it last looked in your copy. Send them this page to install WebEmbed and the embed comes alive for them too.</p>
+      </details>
+      <details>
+        <summary>How do I remove it?</summary>
+        <p>Run this in Terminal, then quit and reopen PowerPoint.</p>
+        <div class="cmd"><code id="remove-cmd"></code><button type="button" data-copy="remove-cmd">Copy</button></div>
+      </details>
+    </section>
+  </main>
+
+  <footer class="bottom">
+    <span>WebEmbed is free and open source.</span>
+    <a href="privacy.html">Privacy</a>
+    <a href="https://github.com/yuxuancao97/webembed/issues">Report a problem</a>
+  </footer>
+
+  <script>
+    // Commands point at wherever this page is hosted.
+    const wef = "~/Library/Containers/com.microsoft.Powerpoint/Data/Documents/wef";
+    const manifest = new URL("manifest.xml", location.href).href;
+    document.getElementById("install-cmd").textContent =
+      `mkdir -p ${wef} && curl -fsSL ${manifest} -o ${wef}/webembed.manifest.xml`;
+    document.getElementById("remove-cmd").textContent = `rm ${wef}/webembed.manifest.xml`;
+    for (const b of document.querySelectorAll("[data-copy]")) {
+      b.onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(document.getElementById(b.dataset.copy).textContent);
+          b.textContent = "Copied";
+        } catch { b.textContent = "Select and copy"; }
+        setTimeout(() => (b.textContent = "Copy"), 1800);
+      };
+    }
+  </script>
 </body>
 </html>
