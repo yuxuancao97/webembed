@@ -19,14 +19,53 @@ test("bad input is refused with a readable message", () => {
   assert.throws(() => resolveUrl("ftp://example.com"), /Only web addresses/);
   assert.throws(() => resolveUrl("javascript:alert(1)"), /Only web addresses/);
   assert.throws(() => resolveUrl("http://example.com"), /https/);
+  assert.throws(() => resolveUrl("mailto:a@b.com"), /Only web addresses/);
   // The plain-http preview may embed http pages.
   assert.equal(normalizeUrl("http://example.com", "http:"), "http://example.com/");
 });
 
-test("pasted iframe embed codes use their src", () => {
-  const r = resolveUrl('<iframe width="560" src="https://www.youtube.com/embed/abc?si=x&amp;t=1" frameborder="0"></iframe>');
+test("intranet hosts and ports are accepted when written out", () => {
+  assert.equal(normalizeUrl("https://intranet/dash"), "https://intranet/dash");
+  assert.equal(normalizeUrl("grafana:3000/d/x"), "https://grafana:3000/d/x");
+  assert.equal(normalizeUrl("localhost:8443"), "https://localhost:8443/");
+  assert.equal(normalizeUrl("example.com:8443/a"), "https://example.com:8443/a");
+});
+
+test("pasted iframe embed codes use their src, options and all", () => {
+  const r = resolveUrl('<iframe width="560" src="https://www.youtube.com/embed/abc?si=x&amp;start=1" frameborder="0"></iframe>');
   assert.equal(r.kind, "YouTube video");
-  assert.match(r.url, /^https:\/\/www\.youtube\.com\/embed\/abc\?/);
+  assert.equal(r.url, "https://www.youtube.com/embed/abc?si=x&start=1");
+});
+
+test("addresses that already are embeds keep their options", () => {
+  for (const url of [
+    "https://www.youtube.com/embed/abc?autoplay=1&mute=1&loop=1",
+    "https://www.youtube-nocookie.com/embed/abc?controls=0",
+    "https://player.vimeo.com/video/1?autoplay=1&muted=1",
+    "https://www.loom.com/embed/abc?hide_owner=true&t=12",
+    "https://open.spotify.com/embed/track/4uLU6hMCjMI75M1A2tKUQC?theme=0",
+    "https://codepen.io/someone/embed/abcXYZ?default-tab=css,result&theme-id=dark",
+    "https://docs.google.com/presentation/d/e/2PACX-1/embed?start=true&loop=true&delayms=3000",
+    "https://docs.google.com/presentation/d/1AbC/preview?rm=minimal",
+    "https://www.figma.com/embed?embed_host=share&url=https%3A%2F%2Fwww.figma.com%2Fdesign%2Fx",
+    "https://embed.figma.com/design/x?embed-host=share",
+  ]) {
+    assert.equal(normalizeUrl(url), url, url);
+  }
+});
+
+test("resolving twice gives the same address as resolving once", () => {
+  for (const raw of [
+    "youtu.be/dQw4w9WgXcQ?t=90", "https://www.youtube.com/playlist?list=PL1", "https://vimeo.com/1/abc123",
+    "https://www.loom.com/share/abc", "https://www.figma.com/proto/AbC/x", "https://open.spotify.com/album/1",
+    "https://codepen.io/a/pen/b", "https://docs.google.com/presentation/d/1/edit#slide=1",
+    "https://docs.google.com/presentation/d/e/2PACX/pub?start=false&loop=false&delayms=3000",
+    "https://docs.google.com/forms/d/e/1/viewform?usp=pp_url&entry.1=x", "https://drive.google.com/file/d/1/view?resourcekey=0-x",
+    "example.com/a?b=1#c",
+  ]) {
+    const once = normalizeUrl(raw);
+    assert.equal(normalizeUrl(once), once, raw);
+  }
 });
 
 test("YouTube links become the player", () => {
@@ -59,11 +98,12 @@ test("Loom, Figma, Spotify and CodePen links become their embeds", () => {
 
 test("Google Docs, Slides, Sheets, Forms and Drive files become previews", () => {
   assert.equal(normalizeUrl("https://docs.google.com/presentation/d/1AbC/edit#slide=id.p"), "https://docs.google.com/presentation/d/1AbC/preview");
-  assert.equal(normalizeUrl("https://docs.google.com/document/d/1AbC/edit?usp=sharing"), "https://docs.google.com/document/d/1AbC/preview");
+  assert.equal(normalizeUrl("https://docs.google.com/document/d/1AbC/edit"), "https://docs.google.com/document/d/1AbC/preview");
   assert.equal(normalizeUrl("https://docs.google.com/spreadsheets/d/1AbC/edit#gid=0"), "https://docs.google.com/spreadsheets/d/1AbC/preview");
-  assert.equal(normalizeUrl("https://docs.google.com/presentation/d/e/2PACX-1/pub?start=false"), "https://docs.google.com/presentation/d/e/2PACX-1/embed");
-  assert.equal(normalizeUrl("https://docs.google.com/forms/d/e/1FAI/viewform?usp=sf_link"), "https://docs.google.com/forms/d/e/1FAI/viewform?embedded=true");
-  assert.equal(normalizeUrl("https://drive.google.com/file/d/1AbC/view?usp=sharing"), "https://drive.google.com/file/d/1AbC/preview");
+  assert.equal(normalizeUrl("https://docs.google.com/presentation/d/e/2PACX-1/pub?start=false&delayms=3000"), "https://docs.google.com/presentation/d/e/2PACX-1/embed?start=false&delayms=3000");
+  assert.equal(normalizeUrl("https://docs.google.com/forms/d/e/1FAI/viewform?usp=sf_link"), "https://docs.google.com/forms/d/e/1FAI/viewform?usp=sf_link&embedded=true");
+  assert.equal(normalizeUrl("https://drive.google.com/file/d/1AbC/view"), "https://drive.google.com/file/d/1AbC/preview");
+  assert.equal(normalizeUrl("https://drive.google.com/file/d/1AbC/view?resourcekey=0-x"), "https://drive.google.com/file/d/1AbC/preview?resourcekey=0-x");
 });
 
 test("hostOf drops www", () => {
@@ -84,6 +124,13 @@ test("known refusals are flagged, their embed paths are not", () => {
   assert.equal(knownRefusal("https://drive.google.com/file/d/1/preview"), null);
   assert.equal(knownRefusal("https://trykanali.com/"), null);
   assert.equal(knownRefusal("https://en.wikipedia.org/wiki/Cat"), null);
+  // Embed addresses those sites hand out
+  for (const ok of [
+    "https://www.google.com/maps/embed?pb=1", "https://calendar.google.com/calendar/embed?src=x",
+    "https://www.facebook.com/plugins/video.php?href=x", "https://www.instagram.com/p/C1/embed",
+    "https://www.bing.com/maps/embed?h=400", "https://docs.google.com/viewer?url=x&embedded=true",
+    "https://www.tiktok.com/embed/v2/1", "https://miro.com/app/live-embed/uX/", "https://www.openstreetmap.org/export/embed.html?bbox=1",
+  ]) assert.equal(knownRefusal(ok), null, ok);
   // Subdomains aren't assumed to share the parent's headers.
   assert.equal(knownRefusal("https://pages.github.com/"), null);
 });

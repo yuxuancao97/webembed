@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>WebEmbed</title>
-  <link rel="stylesheet" href="embed.css" />
+  <link rel="stylesheet" href="app.css" />
   <script>
     // Diagnostics: when served from the local dev server, report startup steps
     // and errors to its terminal (POST /api/log). Silent everywhere else.
@@ -83,6 +83,7 @@
       <ul id="sample-list"></ul>
     </div>
 
+    <p id="error" role="alert" hidden></p>
     <footer>
       <label class="width" for="page-width">Page width</label>
       <select id="page-width">
@@ -92,12 +93,11 @@
         <option value="1440">Desktop, 1440 px</option>
         <option value="1920">Full HD, 1920 px</option>
       </select>
-      <p id="error" role="alert" hidden></p>
       <span class="spacer"></span>
       <button type="button" id="btn-apply" class="primary">Embed</button>
     </footer>
   </section>
 
-  <script type="module" src="embed.js"></script>
+  <script type="module" src="app.js"></script>
 </body>
 </html>

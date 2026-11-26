@@ -116,9 +116,10 @@ lib/framing.mjs       reads X-Frame-Options / CSP frame-ancestors
 scripts/sideload.mjs  installs the manifest for PowerPoint on Mac
 scripts/make-icons.mjs
 public/embed.html     the on-slide app
-public/embed.js       storage, rendering, setup panel, Office wiring
+public/app.js         storage, rendering, setup panel, Office wiring
 public/core.js        link conversion, saved-state upgrades, layout, known refusals (no DOM)
-public/embed.css
+public/app.css
+public/embed.js, embed.css  the previous version, kept for one release for cached copies of embed.html
 public/index.html     landing and install page (the hosted site's home)
 public/privacy.html
 public/site.css       styles for the two pages above

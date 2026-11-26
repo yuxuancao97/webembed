@@ -64,16 +64,20 @@ function seconds(t) {
 }
 
 // Links people copy from a site's address bar, turned into the address the
-// site offers for embedding. Each returns { url, kind } or null.
+// site offers for embedding. Each returns { url, kind } or null. An address
+// that already is an embed is kept as it is, with its options.
 const PLAYERS = [
   // YouTube
   (u, host) => {
-    if (host !== "youtube.com" && host !== "youtu.be" && host !== "youtube-nocookie.com") return null;
+    if (host === "youtube-nocookie.com" || (host === "youtube.com" && u.pathname.startsWith("/embed/"))) {
+      return { url: u.href, kind: u.searchParams.has("list") && /videoseries/.test(u.pathname) ? "YouTube playlist" : "YouTube video" };
+    }
+    if (host !== "youtube.com" && host !== "youtu.be") return null;
     const p = u.pathname;
     let id = null;
     if (host === "youtu.be") id = p.slice(1).split("/")[0];
     else if (p === "/watch") id = u.searchParams.get("v");
-    else if (/^\/(shorts|live|embed|v)\/[^/]+/.test(p)) id = p.split("/")[2];
+    else if (/^\/(shorts|live|v)\/[^/]+/.test(p)) id = p.split("/")[2];
     const list = u.searchParams.get("list");
     if (!id && p === "/playlist" && list) id = "videoseries";
     if (!id) return null;
@@ -86,62 +90,76 @@ const PLAYERS = [
   },
   // Vimeo, including unlisted links (vimeo.com/123/abcdef)
   (u, host) => {
+    if (host === "player.vimeo.com") return { url: u.href, kind: "Vimeo video" };
     if (host !== "vimeo.com") return null;
-    const m = u.pathname.match(/^\/(?:video\/)?(\d+)(?:\/([0-9a-f]+))?/);
+    const m = u.pathname.match(/^\/(?:video\/)?(\d+)(?:\/([0-9a-f]+))?\/?$/);
     if (!m) return null;
     const e = new URL("https://player.vimeo.com/video/" + m[1]);
     const h = m[2] || u.searchParams.get("h");
     if (h) e.searchParams.set("h", h);
     return { url: e.href, kind: "Vimeo video" };
   },
-  (u, host) => (host === "player.vimeo.com" ? { url: u.href, kind: "Vimeo video" } : null),
   // Loom
   (u, host) => {
-    const m = host === "loom.com" && u.pathname.match(/^\/(?:share|embed)\/([0-9a-z]+)/i);
+    if (host !== "loom.com") return null;
+    if (u.pathname.startsWith("/embed/")) return { url: u.href, kind: "Loom video" };
+    const m = u.pathname.match(/^\/share\/([0-9a-z]+)/i);
     return m ? { url: "https://www.loom.com/embed/" + m[1], kind: "Loom video" } : null;
   },
   // Figma files, prototypes, boards and slides
   (u, host) => {
-    if (host !== "figma.com") return null;
-    if (u.pathname === "/embed") return { url: u.href, kind: "Figma file" };
+    if (host !== "figma.com" && host !== "embed.figma.com") return null;
+    if (host === "embed.figma.com" || u.pathname === "/embed") return { url: u.href, kind: "Figma file" };
     if (!/^\/(file|design|proto|board|slides|deck)\//.test(u.pathname)) return null;
     const e = new URL("https://www.figma.com/embed");
     e.searchParams.set("embed_host", "webembed");
     e.searchParams.set("url", u.href);
     return { url: e.href, kind: /^\/proto\//.test(u.pathname) ? "Figma prototype" : "Figma file" };
   },
-  // Google Docs, Sheets and Slides shared by link, and Drive files
+  // Google Docs, Sheets, Slides and Forms shared by link, and Drive files.
+  // The query is kept: links to some files need their resourcekey.
   (u, host) => {
     if (host === "drive.google.com") {
       const m = u.pathname.match(/^\/file\/d\/([^/]+)/);
-      return m ? { url: `https://drive.google.com/file/d/${m[1]}/preview`, kind: "Google Drive file" } : null;
+      if (!m) return null;
+      const e = new URL(`https://drive.google.com/file/d/${m[1]}/preview`);
+      e.search = u.search;
+      return { url: e.href, kind: "Google Drive file" };
     }
     if (host !== "docs.google.com") return null;
-    const m = u.pathname.match(/^\/(document|presentation|spreadsheets|forms)\/d\/(e\/)?([^/]+)/);
+    const m = u.pathname.match(/^\/(document|presentation|spreadsheets|forms)\/d\/(e\/)?([^/]+)\/?([^/]*)/);
     if (!m) return null;
-    const [, type, published, id] = m;
+    const [, type, published, id, view] = m;
     const kind = { document: "Google Doc", presentation: "Google Slides", spreadsheets: "Google Sheet", forms: "Google Form" }[type];
+    const base = `https://docs.google.com/${type}/d/${published || ""}${id}/`;
+    let e;
     if (type === "forms") {
-      const e = new URL(`https://docs.google.com/forms/d/${published || ""}${id}/viewform`);
+      e = new URL(base + "viewform" + u.search);
       e.searchParams.set("embedded", "true");
-      return { url: e.href, kind };
+    } else if (published) {
+      // "Publish to the web": Slides embeds from /embed, the rest as published.
+      e = new URL(type === "presentation" && view !== "embed" ? base + "embed" + u.search : u.href);
+    } else if (["preview", "embed", "htmlview"].includes(view)) {
+      e = new URL(u.href);
+    } else {
+      e = new URL(base + "preview" + u.search);
     }
-    // "Publish to the web" links already embed; Slides wants /embed.
-    if (published) {
-      if (type === "presentation") return { url: `https://docs.google.com/presentation/d/e/${id}/embed`, kind };
-      return { url: u.href, kind };
-    }
-    return { url: `https://docs.google.com/${type}/d/${id}/preview`, kind };
+    e.hash = "";
+    return { url: e.href, kind };
   },
   // Spotify
   (u, host) => {
     if (host !== "open.spotify.com") return null;
-    const m = u.pathname.match(/^\/(?:intl-[a-z-]+\/)?(?:embed\/)?(track|album|playlist|episode|show|artist)\/([0-9a-z]+)/i);
+    const t = "(track|album|playlist|episode|show|artist)";
+    if (new RegExp(`^/embed/${t}/`).test(u.pathname)) return { url: u.href, kind: "Spotify " + u.pathname.split("/")[2] };
+    const m = u.pathname.match(new RegExp(`^/(?:intl-[a-z-]+/)?${t}/([0-9a-z]+)`, "i"));
     return m ? { url: `https://open.spotify.com/embed/${m[1]}/${m[2]}`, kind: "Spotify " + m[1] } : null;
   },
   // CodePen
   (u, host) => {
-    const m = host === "codepen.io" && u.pathname.match(/^\/([^/]+)\/(?:pen|full|details|embed|debug)\/([^/]+)/);
+    if (host !== "codepen.io") return null;
+    if (/^\/[^/]+\/embed\//.test(u.pathname)) return { url: u.href, kind: "CodePen" };
+    const m = u.pathname.match(/^\/([^/]+)\/(?:pen|full|details|debug)\/([^/]+)/);
     if (!m) return null;
     const e = new URL(`https://codepen.io/${m[1]}/embed/${m[2]}`);
     e.searchParams.set("default-tab", "result");
@@ -158,11 +176,15 @@ export function resolveUrl(raw, pageProtocol = "https:") {
   const tag = s.match(/^<iframe\b[^>]*\bsrc\s*=\s*["']([^"']+)["']/i);
   if (tag) s = tag[1].replace(/&amp;/g, "&");
   if (s.startsWith("//")) s = "https:" + s;
-  if (!/^[a-z][a-z0-9+.-]*:/i.test(s)) s = "https://" + s;
+  const typedScheme = /^[a-z][a-z0-9+.-]*:\/\//i.test(s) || /^[a-z][a-z0-9+.-]*:(?!\d)/i.test(s);
+  if (!typedScheme) s = "https://" + s;
   let u;
   try { u = new URL(s); } catch { throw new Error("That doesn't look like a web address."); }
   if (u.protocol !== "https:" && u.protocol !== "http:") throw new Error("Only web addresses (https://) can be embedded.");
-  if (!u.hostname.includes(".") && u.hostname !== "localhost") throw new Error("That doesn't look like a web address.");
+  // A single word typed on its own is a typo, not an intranet host.
+  if (!typedScheme && !u.hostname.includes(".") && !u.port && u.hostname !== "localhost") {
+    throw new Error("That doesn't look like a web address.");
+  }
   if (u.protocol === "http:" && pageProtocol === "https:") {
     throw new Error("PowerPoint only shows secure pages. Use the https:// address.");
   }
@@ -179,36 +201,36 @@ export const normalizeUrl = (raw, pageProtocol) => resolveUrl(raw, pageProtocol)
 /* ---------------- sites known to refuse embedding ---------------- */
 
 // The hosted copy has no server to read a site's headers, and a refused frame
-// looks like any other page to the add-in (it still fires "load"). These sites
-// were checked and refuse to be shown inside another site.
+// looks like any other page to the add-in (it still fires "load"). Each host
+// here answered with X-Frame-Options or CSP frame-ancestors refusing other
+// sites (checked November 2026). Only the paths shown were checked, so the
+// paths these sites hand out for embedding are exempt. A wrong entry hides a
+// page that works, so keep the list narrow.
 // [host, paths that DO embed]
 const REFUSES = [
-  ["google.com", null],
+  ["google.com", /^\/maps\/embed/],
   ["mail.google.com", null],
-  ["calendar.google.com", null],
-  ["docs.google.com", /^\/(document|presentation|spreadsheets|forms)\/d\/(e\/[^/]+\/(pub|pubhtml|embed|viewform)|[^/]+\/(preview|embed|htmlview|viewform))/],
+  ["calendar.google.com", /^\/calendar\/(embed|u\/\d+\/embed)/],
+  ["docs.google.com", /^\/((document|presentation|spreadsheets|forms)\/d\/(e\/[^/]+\/(pub|pubhtml|embed|viewform)|[^/]+\/(preview|embed|htmlview|viewform))|viewer)/],
   ["drive.google.com", /^\/file\/d\/[^/]+\/preview/],
   ["github.com", null],
-  ["gist.github.com", null],
-  ["facebook.com", null],
-  ["instagram.com", null],
+  ["facebook.com", /^\/plugins\//],
+  ["instagram.com", /\/embed\/?$/],
   ["x.com", null],
   ["twitter.com", null],
-  ["linkedin.com", null],
   ["reddit.com", null],
   ["notion.so", null],
   ["chatgpt.com", null],
   ["youtube.com", /^\/embed\//],
   ["vimeo.com", null],
   ["apple.com", null],
-  ["outlook.live.com", null],
   ["bbc.com", null],
   ["bbc.co.uk", null],
   ["miro.com", /^\/app\/live-embed\//],
   ["tiktok.com", /^\/embed\//],
   ["dropbox.com", null],
   ["netflix.com", null],
-  ["bing.com", null],
+  ["bing.com", /^\/maps\/embed/],
   ["duckduckgo.com", null],
   ["openstreetmap.org", /^\/export\/embed\.html/],
 ];

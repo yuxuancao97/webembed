@@ -45,7 +45,7 @@
         <li>
           <p>Open <b>Terminal</b> and run this command. It copies the add-in's manifest into PowerPoint's add-ins folder.</p>
           <div class="cmd"><code id="install-cmd"></code><button type="button" data-copy="install-cmd">Copy</button></div>
-          <p class="small">If macOS asks whether Terminal may access data from other apps, allow it. To do it by hand instead, download <a href="manifest.xml" download="webembed.manifest.xml">manifest.xml</a>, then in Finder choose <b>Go › Go to Folder…</b>, enter <code>~/Library/Containers/com.microsoft.Powerpoint/Data/Documents/wef</code> (create the <code>wef</code> folder if it's missing) and move the file there.</p>
+          <p class="small">If macOS asks whether Terminal may access data from other apps, allow it. If Terminal answers “Operation not permitted”, macOS is protecting PowerPoint’s folder; do it in Finder instead: download <a href="manifest.xml" download="webembed.manifest.xml">manifest.xml</a>, then in Finder choose <b>Go › Go to Folder…</b>, enter <code>~/Library/Containers/com.microsoft.Powerpoint/Data/Documents/wef</code> (create the <code>wef</code> folder if it's missing) and move the file there.</p>
         </li>
         <li><p>Quit PowerPoint with <b>⌘Q</b> and open it again.</p></li>
         <li><p>Open a deck and choose <b>Home › Add-ins</b>, then <b>WebEmbed</b>. On some versions it's under <b>Insert › Add-ins › My Add-ins › Developer Add-ins</b>.</p></li>
