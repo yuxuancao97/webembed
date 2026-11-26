@@ -8,6 +8,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { verdictFrom } from "./lib/framing.mjs";
 
 const PORT = Number(process.env.PORT) || 3000;
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "public");
@@ -40,49 +41,7 @@ function send(res, status, body, type = "text/plain; charset=utf-8") {
 }
 
 // ---- framing check -------------------------------------------------------
-// Fetches the page server-side and reads X-Frame-Options and the CSP
-// frame-ancestors directive, which decide whether a browser will render it
-// inside an iframe on another site.
-// Does a CSP source expression (https://host, https://*.host, host:port) match origin?
-function sourceMatches(src, origin) {
-  if (!origin) return false;
-  let o;
-  try { o = new URL(origin); } catch { return false; }
-  const m = src.match(/^(?:(https?):\/\/)?(\*\.)?([^/:]+)(?::(\d+|\*))?\/?$/);
-  if (!m) return false;
-  const [, scheme, wild, host, port] = m;
-  if (scheme && scheme + ":" !== o.protocol) return false;
-  if (wild ? !o.hostname.endsWith("." + host) : o.hostname !== host) return false;
-  const dflt = (p) => (p === "http:" ? "80" : "443");
-  const oport = o.port || dflt(o.protocol);
-  if (port === "*") return true;
-  return oport === (port || dflt(o.protocol));
-}
-
-function verdictFrom(headers, finalUrl, origin) {
-  const xfo = (headers.get("x-frame-options") || "").toLowerCase().trim();
-  const csp = headers.get("content-security-policy") || "";
-  const fa = csp.split(";").map((d) => d.trim()).find((d) => /^frame-ancestors\b/i.test(d));
-
-  // When frame-ancestors is present, browsers ignore X-Frame-Options.
-  if (fa) {
-    const sources = fa.split(/\s+/).slice(1).map((s) => s.toLowerCase());
-    if (sources.includes("*") || sources.includes("https:")) {
-      return { embeddable: true, reason: "The site allows embedding anywhere." };
-    }
-    if (sources.some((s) => sourceMatches(s, origin))) {
-      return { embeddable: true, reason: `The site allows embedding in this add-in (${origin}).` };
-    }
-    if (sources.length === 0 || sources.includes("'none'")) {
-      return { embeddable: false, reason: "This site forbids embedding (CSP frame-ancestors 'none')." };
-    }
-    return { embeddable: false, reason: `This site only allows embedding on: ${sources.join(" ")}.` };
-  }
-  if (xfo === "deny") return { embeddable: false, reason: "This site forbids embedding (X-Frame-Options: DENY)." };
-  if (xfo === "sameorigin") return { embeddable: false, reason: "This site only allows embedding on its own pages (X-Frame-Options: SAMEORIGIN)." };
-  return { embeddable: true, reason: "No embedding restrictions found.", finalUrl };
-}
-
+// Fetches the page server-side and reads its framing headers.
 async function check(target, origin, res) {
   let u;
   try { u = new URL(target); } catch { return send(res, 400, JSON.stringify({ error: "bad url" }), TYPES[".json"]); }
@@ -100,7 +59,7 @@ async function check(target, origin, res) {
     const v = verdictFrom(r.headers, r.url, origin);
     if (r.status >= 400) {
       v.embeddable = null;
-      v.reason = `The site answered ${r.status}; it may still load in the slide.`;
+      v.reason = `The site answered with an error (${r.status}). It may still load in the slide.`;
     }
     send(res, 200, JSON.stringify({ status: r.status, ...v }), TYPES[".json"]);
   } catch (e) {

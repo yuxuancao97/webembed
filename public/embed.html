@@ -23,19 +23,6 @@
       }, true);
       addEventListener("unhandledrejection", function (e) { log("rejection", e.reason && (e.reason.stack || e.reason.message) || e.reason); });
       log("boot", navigator.userAgent);
-      if (on) {
-        // Is PowerPoint letting this page draw? Report visibility, focus and
-        // whether animation frames run, whenever any of them changes.
-        var frames = 0, last = "";
-        (function tick() { frames++; requestAnimationFrame(tick); })();
-        function report(why) {
-          var s = "visibility=" + document.visibilityState + " focus=" + document.hasFocus() + " frames/2s=" + (frames > 0 ? "yes" : "NONE");
-          if (s !== last || why) { log("paint", (why ? why + ": " : "") + s); last = s; }
-          frames = 0;
-        }
-        setInterval(report, 2000);
-        document.addEventListener("visibilitychange", function () { report("visibilitychange"); });
-      }
     })();
   </script>
   <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
@@ -44,59 +31,73 @@
   <!-- The embedded content. It fills the box in every view. -->
   <main id="stage" aria-live="polite"></main>
 
-  <!-- Normal view only: appears along the bottom while the pointer is over the box. -->
+  <!-- Normal view only: a strip under the content. -->
   <div id="bar" hidden>
+    <span id="bar-kind" aria-hidden="true"></span>
     <span id="bar-label"></span>
-    <button type="button" id="btn-reload" title="Reload">↻</button>
+    <button type="button" id="btn-reload" class="icon" title="Reload" aria-label="Reload">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.61-3.89M13.5 2.5v3h-3"/></svg>
+    </button>
+    <button type="button" id="btn-open" class="icon" title="Open in browser" aria-label="Open in browser">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9 2.5h4.5V7M13.5 2.5 7.5 8.5M12 9.5v3a1 1 0 0 1-1 1H3.5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3"/></svg>
+    </button>
     <button type="button" id="btn-edit">Change</button>
   </div>
 
   <!-- Setup panel -->
   <section id="config" hidden>
     <header>
-      <nav role="tablist">
+      <img class="mark" src="assets/icon.svg" alt="" width="20" height="20" />
+      <nav role="tablist" aria-label="What to embed">
         <button type="button" role="tab" data-tab="url" aria-selected="true">Web page</button>
         <button type="button" role="tab" data-tab="html" aria-selected="false">HTML</button>
         <button type="button" role="tab" data-tab="samples" aria-selected="false">Samples</button>
       </nav>
+      <span class="spacer"></span>
+      <button type="button" id="btn-cancel" class="icon" title="Cancel" aria-label="Cancel" hidden>
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>
+      </button>
     </header>
 
-    <div class="pane" data-pane="url">
-      <label for="url-input">Address</label>
-      <input id="url-input" type="url" placeholder="https://example.com or a YouTube / Vimeo link" autocomplete="off" spellcheck="false" />
+    <div class="pane" data-pane="url" role="tabpanel">
+      <label for="url-input">Web address</label>
+      <div class="field">
+        <input id="url-input" type="url" placeholder="https://" autocomplete="off" spellcheck="false" />
+        <span id="url-kind" class="chip" hidden></span>
+      </div>
       <p class="hint" id="url-status"></p>
     </div>
 
-    <div class="pane" data-pane="html" hidden>
-      <label for="html-input">HTML, CSS and JS (stored inside the deck)</label>
-      <textarea id="html-input" spellcheck="false" placeholder="<style>…</style>&#10;<div>…</div>&#10;<script>…</script>"></textarea>
+    <div class="pane" data-pane="html" role="tabpanel" hidden>
+      <div class="drop">
+        <textarea id="html-input" spellcheck="false" aria-label="HTML, CSS and JavaScript"
+          placeholder="Paste HTML, CSS and JavaScript, or drop an .html file here.&#10;It's saved inside the deck."></textarea>
+      </div>
       <div class="row">
-        <label class="file">Open .html file… <input id="html-file" type="file" accept=".html,.htm,.svg,text/html,image/svg+xml" /></label>
+        <label class="file">Open file… <input id="html-file" type="file" accept=".html,.htm,.svg,text/html,image/svg+xml" /></label>
         <span class="hint" id="html-size"></span>
       </div>
     </div>
 
-    <div class="pane" data-pane="samples" hidden>
+    <div class="pane" data-pane="samples" role="tabpanel" hidden>
       <ul id="sample-list"></ul>
     </div>
 
     <footer>
-      <label class="width">Page width
-        <select id="page-width">
-          <option value="0">Box width</option>
-          <option value="1024">Tablet, 1024 px</option>
-          <option value="1280">Laptop, 1280 px</option>
-          <option value="1440">Desktop, 1440 px</option>
-          <option value="1920">Full HD, 1920 px</option>
-        </select>
-      </label>
+      <label class="width" for="page-width">Page width</label>
+      <select id="page-width">
+        <option value="0">Box width</option>
+        <option value="1024">Tablet, 1024 px</option>
+        <option value="1280">Laptop, 1280 px</option>
+        <option value="1440">Desktop, 1440 px</option>
+        <option value="1920">Full HD, 1920 px</option>
+      </select>
+      <p id="error" role="alert" hidden></p>
       <span class="spacer"></span>
-      <button type="button" id="btn-cancel" class="quiet" hidden>Cancel</button>
       <button type="button" id="btn-apply" class="primary">Embed</button>
     </footer>
-    <p id="error" role="alert" hidden></p>
   </section>
 
-  <script src="embed.js"></script>
+  <script type="module" src="embed.js"></script>
 </body>
 </html>
