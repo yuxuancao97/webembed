@@ -130,7 +130,14 @@ test("known refusals are flagged, their embed paths are not", () => {
     "https://www.facebook.com/plugins/video.php?href=x", "https://www.instagram.com/p/C1/embed",
     "https://www.bing.com/maps/embed?h=400", "https://docs.google.com/viewer?url=x&embedded=true",
     "https://www.tiktok.com/embed/v2/1", "https://miro.com/app/live-embed/uX/", "https://www.openstreetmap.org/export/embed.html?bbox=1",
+    "https://www.google.com/maps/d/embed?mid=1abc", "https://www.google.com/maps?q=Paris&output=embed",
+    "https://vimeo.com/showcase/123/embed", "https://www.tiktok.com/player/v1/7000",
+    "https://www.instagram.com/p/C1/embed/captioned/", "https://www.youtube.com/embed/videoseries?list=PL1",
   ]) assert.equal(knownRefusal(ok), null, ok);
+  // Ordinary pages on those hosts are still flagged
+  for (const no of ["https://www.google.com/maps/place/Paris", "https://vimeo.com/channels/staffpicks", "https://www.instagram.com/p/C1/"]) {
+    assert.ok(knownRefusal(no), no);
+  }
   // Subdomains aren't assumed to share the parent's headers.
   assert.equal(knownRefusal("https://pages.github.com/"), null);
 });

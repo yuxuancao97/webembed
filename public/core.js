@@ -203,42 +203,48 @@ export const normalizeUrl = (raw, pageProtocol) => resolveUrl(raw, pageProtocol)
 // The hosted copy has no server to read a site's headers, and a refused frame
 // looks like any other page to the add-in (it still fires "load"). Each host
 // here answered with X-Frame-Options or CSP frame-ancestors refusing other
-// sites (checked November 2026). Only the paths shown were checked, so the
-// paths these sites hand out for embedding are exempt. A wrong entry hides a
-// page that works, so keep the list narrow.
-// [host, paths that DO embed]
+// sites (checked November 2026). Only ordinary pages were checked, so any
+// address that looks like one made for embedding is let through: a wrong
+// entry hides a page that works, while a missed one only shows a blank box.
+// [host, other paths that DO embed]
 const REFUSES = [
-  ["google.com", /^\/maps\/embed/],
+  ["google.com", null],
   ["mail.google.com", null],
-  ["calendar.google.com", /^\/calendar\/(embed|u\/\d+\/embed)/],
-  ["docs.google.com", /^\/((document|presentation|spreadsheets|forms)\/d\/(e\/[^/]+\/(pub|pubhtml|embed|viewform)|[^/]+\/(preview|embed|htmlview|viewform))|viewer)/],
+  ["calendar.google.com", null],
+  ["docs.google.com", /^\/((document|presentation|spreadsheets|forms)\/d\/(e\/[^/]+\/(pub|pubhtml|viewform)|[^/]+\/(preview|htmlview|viewform))|viewer)/],
   ["drive.google.com", /^\/file\/d\/[^/]+\/preview/],
   ["github.com", null],
-  ["facebook.com", /^\/plugins\//],
-  ["instagram.com", /\/embed\/?$/],
+  ["facebook.com", null],
+  ["instagram.com", null],
   ["x.com", null],
   ["twitter.com", null],
   ["reddit.com", null],
   ["notion.so", null],
   ["chatgpt.com", null],
-  ["youtube.com", /^\/embed\//],
+  ["youtube.com", null],
   ["vimeo.com", null],
   ["apple.com", null],
   ["bbc.com", null],
   ["bbc.co.uk", null],
-  ["miro.com", /^\/app\/live-embed\//],
-  ["tiktok.com", /^\/embed\//],
+  ["miro.com", null],
+  ["tiktok.com", null],
   ["dropbox.com", null],
   ["netflix.com", null],
-  ["bing.com", /^\/maps\/embed/],
+  ["bing.com", null],
   ["duckduckgo.com", null],
-  ["openstreetmap.org", /^\/export\/embed\.html/],
+  ["openstreetmap.org", null],
 ];
+
+// A path segment like "embed", "live-embed", "embed.html", "player" or
+// "plugins", or an output=embed query.
+const EMBED_PATH = /(^|\/)([^/]*embed[^/]*|player|plugins)(\/|$)/i;
+const looksLikeEmbed = (u) => EMBED_PATH.test(u.pathname) || u.searchParams.get("output") === "embed";
 
 // Returns a reason when the site is known to refuse embedding, else null.
 export function knownRefusal(url) {
   let u;
   try { u = new URL(url); } catch { return null; }
+  if (looksLikeEmbed(u)) return null;
   const host = u.hostname.replace(/^www\./, "");
   for (const [h, allowed] of REFUSES) {
     if (host !== h) continue;

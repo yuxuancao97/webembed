@@ -42,6 +42,7 @@ const log = window.__wlog || (() => {});
 let inOffice = false;
 let state = null;
 let activeTab = "url";
+let htmlName = ""; // label for the HTML being edited: the file's or sample's name
 
 /* ---------------- storage ---------------- */
 
@@ -303,7 +304,7 @@ function openConfig() {
   ensureWidthOption(w);
   widthSel.value = String(w);
   if (state?.mode === "url") urlInput.value = state.url;
-  if (state?.mode === "html") htmlInput.value = state.html;
+  if (state?.mode === "html") { htmlInput.value = state.html; htmlName = state.name || ""; }
   describeUrl();
   updateSize();
   config.hidden = false;
@@ -384,7 +385,6 @@ async function applyHtml(html, name) {
   await commit({ mode: "html", html, name: name || "HTML", width: chosenWidth() });
 }
 
-let htmlName = "";
 async function loadFile(file) {
   if (!file) return;
   htmlInput.value = await file.text();
@@ -465,7 +465,11 @@ function wireUi() {
   $("#btn-open").onclick = () => state?.url && openInBrowser(state.url);
   urlInput.addEventListener("keydown", (e) => { if (e.key === "Enter") applyUrl(); });
   urlInput.addEventListener("input", () => { showError(""); describeUrl(); });
-  htmlInput.addEventListener("input", () => { htmlName = ""; updateSize(); showError(""); });
+  htmlInput.addEventListener("input", () => {
+    if (!htmlInput.value.trim()) htmlName = ""; // cleared: whatever comes next is new
+    updateSize();
+    showError("");
+  });
   htmlInput.addEventListener("keydown", (e) => {
     if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) applyHtml(htmlInput.value, htmlName);
   });
