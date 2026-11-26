@@ -554,7 +554,15 @@ if (typeof Office !== "undefined" && Office.onReady) {
     wait.textContent = "Connecting to PowerPoint";
     stage.replaceChildren(wait);
   }, 5000);
-} else {
+} else if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
   log("office.js", "not loaded");
   start("no office.js"); // offline browser preview
+} else {
+  // Microsoft's library didn't load (no connection, or blocked). Without it
+  // the deck can't be read or saved, so say so instead of showing a form.
+  log("office.js", "not loaded");
+  const card = document.createElement("div");
+  card.className = "card";
+  card.innerHTML = "<strong>WebEmbed couldn't start</strong><p class=why>It needs a connection to load Microsoft's add-in library. Check the connection, then reload the add-in.</p>";
+  stage.replaceChildren(card);
 }

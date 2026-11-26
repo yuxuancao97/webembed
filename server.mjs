@@ -101,6 +101,8 @@ function logFromClient(req, res) {
 function handler(req, res) {
   const url = new URL(req.url, "http://localhost");
   if (url.pathname === "/api/log" && req.method === "POST") return logFromClient(req, res);
+  // Without a url: lets the add-in find out this check exists.
+  if (url.pathname === "/api/check" && !url.searchParams.has("url")) return send(res, 200, '{"ok":true}', TYPES[".json"]);
   if (url.pathname === "/api/check") return check(url.searchParams.get("url") || "", url.searchParams.get("origin") || "", res);
   if (url.pathname.endsWith(".html")) console.log(`GET ${url.pathname}  (${(req.headers["user-agent"] || "").slice(0, 90)})`);
   if (req.method !== "GET" && req.method !== "HEAD") return send(res, 405, "Method not allowed");
